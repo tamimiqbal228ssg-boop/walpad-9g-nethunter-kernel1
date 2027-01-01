@@ -72,11 +72,15 @@ jobs:
             -e USB_NET_RNDIS_HOST \
             -e TUN \
             -d TRIM_UNUSED_KSYMS
+          make ARCH=arm64 gki_defconfig
+          make ARCH=arm64 savedefconfig
+          cp defconfig arch/arm64/configs/gki_defconfig
+          make ARCH=arm64 mrproper
 
       - name: Build Full Kernel
         run: |
           cd kernel
-          SKIP_ABI_CHECKS=1 BUILD_CONFIG=common/build.config.gki.aarch64 build/build.sh
+          SKIP_ABI_CHECKS=1 SKIP_DEFCONFIG_CHECK=1 BUILD_CONFIG=common/build.config.gki.aarch64 build/build.sh
 
       - name: Upload Full Compiled Kernel
         uses: actions/upload-artifact@v4
