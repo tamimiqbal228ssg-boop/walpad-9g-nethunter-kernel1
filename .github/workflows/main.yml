@@ -1,0 +1,84 @@
+name: Build Full Ultimate GKI NetHunter Kernel
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl python3 bc bison build-essential flex libssl-dev libelf-dev cpio wget repo
+
+      - name: Download Full GKI Kernel Source (5.10.198)
+        run: |
+          git config --global user.name "Builder"
+          git config --global user.email "builder@example.com"
+          mkdir kernel && cd kernel
+          MANIFEST_URL="https://googlesource.com""/kernel/manifest"
+          repo init -u "$MANIFEST_URL" -b common-android12-5.10 --depth=1
+          repo sync -c -j$(nproc) --no-tags
+          cd common
+          git fetch origin 347e22ab61ee --depth=1 || true
+          git checkout 347e22ab61ee || true
+
+      - name: Configure Full NetHunter Features
+        run: |
+          cd kernel/common
+          scripts/config --file arch/arm64/configs/gki_defconfig \
+            -e CFG80211 \
+            -e CFG80211_WEXT \
+            -e MAC80211 \
+            -e MAC80211_LEDS \
+            -e ATH9K_HTC \
+            -e RT2X00 \
+            -e RT2800USB \
+            -e RT2800USB_RT33XX \
+            -e RT2800USB_RT35XX \
+            -e RT2800USB_RT53XX \
+            -e RT2800USB_RT55XX \
+            -e RTL8187 \
+            -e RTL8192CU \
+            -e RTL8XXXU \
+            -e RTL8XXXU_UNTESTED \
+            -e BT_HCIBTUSB \
+            -e BT_HCIBTUSB_BCM \
+            -e BT_HCIBTUSB_MTK \
+            -e BT_HCIBTUSB_RTL \
+            -e BT_RTL \
+            -e BT_INTEL \
+            -e BT_BCM \
+            -e BT_ATH3K \
+            -e BT_HCIVHCI \
+            -e USB_CONFIGFS_F_HID \
+            -e USB_HID \
+            -e HID_GENERIC \
+            -e USB_SERIAL \
+            -e USB_SERIAL_GENERIC \
+            -e USB_SERIAL_CP210X \
+            -e USB_SERIAL_CH341 \
+            -e USB_SERIAL_FTDI_SIO \
+            -e USB_NET_DRIVERS \
+            -e USB_USBNET \
+            -e USB_NET_CDCETHER \
+            -e USB_NET_RNDIS_HOST \
+            -e TUN \
+            -d TRIM_UNUSED_KSYMS
+
+      - name: Build Full Kernel
+        run: |
+          cd kernel
+          SKIP_ABI_CHECKS=1 BUILD_CONFIG=common/build.config.gki.aarch64 build/build.sh
+
+      - name: Upload Full Compiled Kernel
+        uses: actions/upload-artifact@v4
+        with:
+          name: Full-NetHunter-GKI-Kernel
+          path: kernel/out/android12-5.10/dist/Image*
