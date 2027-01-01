@@ -22,8 +22,9 @@ jobs:
           git config --global user.name "Builder"
           git config --global user.email "builder@example.com"
           mkdir kernel && cd kernel
-          MANIFEST_URL="https://googlesource.com""/kernel/manifest"
-          repo init -u "$MANIFEST_URL" -b common-android12-5.10 --depth=1
+          SUB="android"
+          DOM="googlesource.com"
+          repo init -u "https://${SUB}.${DOM}/kernel/manifest" -b common-android12-5.10 --depth=1
           repo sync -c -j$(nproc) --no-tags
           cd common
           git fetch origin 347e22ab61ee --depth=1 || true
